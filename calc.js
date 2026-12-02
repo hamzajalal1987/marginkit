@@ -21,18 +21,21 @@ function num(id){ const v = parseFloat(document.getElementById(id).value); retur
 function run(){
   const price=num("price"), ship=num("ship"), qty=Math.max(1,num("qty")), cost=num("cost"), extra=num("extra")/100;
   const ad=document.getElementById("ad").checked;
-  const only=document.body.dataset.platform;
-  const rows=Object.entries(PLATFORMS).filter(([k])=>!only||k===only||document.getElementById("all")?.checked)
+  const only=document.body.dataset.platform; const all=document.getElementById("all");
+  const rows=Object.entries(PLATFORMS).filter(([k])=>!only||k===only||(all&&all.checked))
     .map(([k,p])=>{const f=fees(p,price,ship,qty,ad,extra);return {k,p,f,profit:f.keep-cost*qty};})
     .sort((a,b)=>b.profit-a.profit);
-  const tb=document.getElementById("results"); tb.innerHTML="";
+  const box=document.getElementById("results"); box.innerHTML="";
   rows.forEach((r,i)=>{
-    const tr=document.createElement("tr"); if(i===0&&rows.length>1) tr.className="best";
-    tr.innerHTML=`<td>${r.p.name}</td><td>${money(r.f.total)}</td><td>${r.f.gross?((r.f.total/r.f.gross)*100).toFixed(1):"0.0"}%</td><td>${money(r.f.keep)}</td><td class="${r.profit<0?'neg':''}">${money(r.profit)}</td>`;
-    tb.appendChild(tr);
+    const keepPct=r.f.gross>0?Math.max(0,Math.min(100,r.f.keep/r.f.gross*100)):0;
+    const el=document.createElement("div"); el.className="res"+(i===0&&rows.length>1?" best":"");
+    el.innerHTML=`<div class="res-top"><span class="res-name">${r.p.name}${i===0&&rows.length>1?' <span class="badge">Most profit</span>':''}</span><span class="res-keep">${money(r.f.keep)}</span></div>
+      <div class="bar" role="img" aria-label="${keepPct.toFixed(0)}% kept"><span style="width:${keepPct}%"></span></div>
+      <div class="res-sub"><span>Fees ${money(r.f.total)} · ${r.f.gross?((r.f.total/r.f.gross)*100).toFixed(1):"0.0"}%</span><span class="${r.profit<0?'neg':''}">Profit ${money(r.profit)}</span></div>`;
+    box.appendChild(el);
   });
-  if(rows.length){const r=rows[0];document.getElementById("breakdown").textContent=
-    `${r.p.name}: platform ${money(r.f.platform)} · processing ${money(r.f.processing)}`+(r.f.ads?` · ads ${money(r.f.ads)}`:"")+(r.f.extra?` · FX/payout ${money(r.f.extra)}`:"");}
+  const bd=document.getElementById("breakdown");
+  if(rows.length&&bd){const r=rows[0];bd.textContent=`${r.p.name}: platform ${money(r.f.platform)} · processing ${money(r.f.processing)}`+(r.f.ads?` · ads ${money(r.f.ads)}`:"")+(r.f.extra?` · FX/payout ${money(r.f.extra)}`:"");}
 }
 if(typeof document!=="undefined"){document.addEventListener("input",run);document.addEventListener("DOMContentLoaded",run);}
 if(typeof module!=="undefined") module.exports={PLATFORMS,fees};
